@@ -1,0 +1,71 @@
+package darkwanderer.entity;
+
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+public class DarkWandererEntity extends Monster implements GeoEntity {
+
+ private static final RawAnimation WALK =
+ RawAnimation.begin().thenLoop("animation.bacteria.new");
+
+ private final AnimatableInstanceCache animationCache =
+ GeckoLibUtil.createInstanceCache(this);
+
+ public DarkWandererEntity(EntityType<? extends Monster> entityType, Level level) {
+ super(entityType, level);
+ this.xpReward = 50;
+ }
+
+ public static AttributeSupplier.Builder createAttributes() {
+ return Mob.createMobAttributes()
+ .add(Attributes.MAX_HEALTH, 200.0D)
+ .add(Attributes.MOVEMENT_SPEED, 0.30D)
+ .add(Attributes.ATTACK_DAMAGE, 8.0D)
+ .add(Attributes.FOLLOW_RANGE, 48.0D)
+ .add(Attributes.ARMOR, 4.0D)
+ .add(Attributes.KNOCKBACK_RESISTANCE, 0.8D);
+ }
+
+ @Override
+ protected void registerGoals() {
+ this.goalSelector.addGoal(0, new FloatGoal(this));
+ this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2D, true));
+ this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9D));
+ this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 32.0F));
+ this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+
+ this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+ this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+ }
+
+ @Override
+ public AnimatableInstanceCache getAnimatableInstanceCache() {
+ return animationCache;
+ }
+
+ @Override
+ public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+controllers.add(new AnimationController<>(this, "walk", 4, state ->
+ state.isMoving() ? state.setAndContinue(WALK) : PlayState.STOP));
+ }
+}
